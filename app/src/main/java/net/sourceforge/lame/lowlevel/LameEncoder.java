@@ -14,6 +14,8 @@ import net.sourceforge.lame.mp3.MPEGMode;
 import net.sourceforge.lame.mp3.VbrMode;
 import net.sourceforge.lame.mp3.Version;
 
+import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.ByteOrder;
 import java.util.Arrays;
 
@@ -229,6 +231,18 @@ public final class LameEncoder {
 
     public int encodeFinish(final byte[] encoded) {
         return lame.encodeFlush(encoded);
+    }
+
+    /**
+     * Rewrites the placeholder frame at the start of the file with the final
+     * Xing (VBR) / Info (CBR) tag: exact frame count, byte count and the seek
+     * table. Without this the placeholder stays zeroed and players miscompute
+     * the duration from the first frame's bitrate.
+     *
+     * @return 0 on success, -1 when no tag was written
+     */
+    public int writeVbrTag(final RandomAccessFile file) throws IOException {
+        return lame.getVbr().putVbrTag(lame.getFlags(), file);
     }
 
     public void close() {
