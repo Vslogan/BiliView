@@ -300,6 +300,13 @@ final class AudioTranscoder {
             if (pending.length > 0) flush(pending, 0, pending.length);
             int written = encoder.encodeFinish(encoded);
             if (written > 0) file.write(encoded, 0, written);
+            // 回填文件开头的 Xing/Info 标签帧（帧数/字节数/TOC），否则播放器
+            // 只能按首帧码率估算时长，VBR 文件会显示成错误时长。
+            try {
+                encoder.writeVbrTag(file);
+            } catch (IOException | RuntimeException ignored) {
+                // 标签写失败不影响音频内容本身
+            }
             file.getFD().sync();
             close();
         }
